@@ -1,0 +1,148 @@
+'use strict';
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+    del(k) { try { localStorage.removeItem(k); } catch {} },
+  };
+  let cfg = { needKey: false, linkTtls: [3600, 86400, 604800, 2592000], linkTtlDefault: 86400, fileMax: 0, fileTtls: {} };
+
+  const dur = (s) => s >= 86400 ? `${Math.round(s / 86400)} day${s >= 172800 ? 's' : ''}`
+    : s >= 3600 ? `${Math.round(s / 3600)} h` : `${Math.round(s / 60)} min`;
+  const size = (b) => { const u = ['B', 'KB', 'MB', 'GB']; let i = 0;
+    while (b >= 1024 && i < 3) { b /= 1024; i++; } return `${i ? b.toFixed(1) : b} ${u[i]}`; };
+
+  function showErr(msg) { const e = $('err'); e.textContent = msg || ''; e.hidden = !msg; }
+
+  // ---------- tabs ----------
+  function tab(name) {
+    document.querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === name));
+    document.querySelectorAll('[data-panel]').forEach((p) => { p.hidden = p.dataset.panel !== name; });
+    store.set('hop_tab', name);
+  }
+  document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => tab(b.dataset.tab)));
+  tab(store.get('hop_tab') || 'link');
+
+  // ---------- key ----------
+  const headers = () => { const k = store.get('hop_key'); return k ? { 'X-Hop-Key': k } : {}; };
+  function askKey() {
+    $('keyErr').hidden = true; $('keyIn').value = '';
+    $('keyDlg').showModal();
+  }
+  $('keyBtn').addEventListener('click', askKey);
+  $('keyForm').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const k = $('keyIn').value.trim();
+    const r = await fetch('/api/key', { method: 'POST', headers: { 'X-Hop-Key': k } }).catch(() => null);
+    if (r && r.ok) { store.set('hop_key', k); $('keyDlg').close(); showErr(''); }
+    else { $('keyErr').hidden = false; }
+  });
+
+  // ---------- result ----------
+  function showResult(r) {
+    showErr('');
+    const box = $('result');
+    $('short').textContent = r.url.replace(/^https?:\/\//, '');
+    $('short').href = r.url;
+    $('exp').textContent = `${r.kind === 'file' ? 'File' : 'Link'} expires ${new Date(r.expires * 1000).toLocaleString()}`;
+    $('qr').textContent = '';
+    if (window.QRCode) new QRCode($('qr'), { text: r.url, width: 400, height: 400, correctLevel: QRCode.CorrectLevel.M });
+    $('share').hidden = !navigator.share;
+    $('share').onclick = () => navigator.share({ url: r.url }).catch(() => {});
+    $('copy').onclick = async () => {
+      try { await navigator.clipboard.writeText(r.url); $('copy').textContent = 'Copied'; }
+      catch { $('copy').textContent = 'Copy failed'; }
+      setTimeout(() => { $('copy').textContent = 'Copy'; }, 1500);
+    };
+    box.hidden = false;
+    box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  async function handle(resp) {
+    let data = {};
+    try { data = await resp.json(); } catch {}
+    if (resp.status === 403 && cfg.needKey) { askKey(); throw new Error('A key is needed'); }
+    if (!resp.ok) throw new Error(data.error || `Error ${resp.status}`);
+    return data;
+  }
+
+  // ---------- link ----------
+  $('linkForm').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const btn = ev.submitter; btn.disabled = true; showErr('');
+    try {
+      const r = await fetch('/api/link', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...headers() },
+        body: JSON.stringify({ url: $('url').value.trim(), ttl: +$('ttl').value }),
+      });
+      showResult(await handle(r));
+      $('url').value = '';
+    } catch (e) { showErr(e.message); }
+    btn.disabled = false;
+  });
+
+  // ---------- file ----------
+  let picked = null;
+  function ttlFor(bytes) {
+    for (const [max, ttl] of Object.entries(cfg.fileTtls).sort((a, b) => a[0] - b[0])) if (bytes <= +max) return ttl;
+    return 0;
+  }
+  function pick(f) {
+    picked = f || null;
+    $('dropText').textContent = f ? f.name : 'Drop a file here or tap to choose';
+    if (!f) { $('dropHint').textContent = cfg.fileMax ? `Up to ${size(cfg.fileMax)}` : ''; return; }
+    if (cfg.fileMax && f.size > cfg.fileMax) { $('dropHint').textContent = `${size(f.size)}: too large (max ${size(cfg.fileMax)})`; return; }
+    $('dropHint').textContent = `${size(f.size)} · kept for ${dur(ttlFor(f.size))}`;
+  }
+  $('file').addEventListener('change', () => pick($('file').files[0]));
+  const drop = $('drop');
+  ['dragenter', 'dragover'].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach((t) => drop.addEventListener(t, () => drop.classList.remove('over')));
+  drop.addEventListener('drop', (e) => { e.preventDefault(); if (e.dataTransfer.files[0]) { tab('file'); pick(e.dataTransfer.files[0]); } });
+  // dropping anywhere on the page works too
+  document.addEventListener('dragover', (e) => e.preventDefault());
+  document.addEventListener('drop', (e) => { e.preventDefault(); if (e.dataTransfer.files[0]) { tab('file'); pick(e.dataTransfer.files[0]); } });
+
+  $('fileForm').addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    if (!picked) { showErr('Choose a file first'); return; }
+    if (cfg.fileMax && picked.size > cfg.fileMax) { showErr('File too large'); return; }
+    const btn = ev.submitter; btn.disabled = true; showErr('');
+    const fd = new FormData();
+    fd.append('file', picked, picked.name);
+    if ($('pass').value) fd.append('pass', $('pass').value);
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', '/api/file');
+    for (const [k, v] of Object.entries(headers())) xhr.setRequestHeader(k, v);
+    const prog = $('prog'); prog.hidden = false; prog.value = 0;
+    xhr.upload.onprogress = (e) => { if (e.lengthComputable) prog.value = e.loaded / e.total; };
+    xhr.onloadend = async () => {
+      prog.hidden = true; btn.disabled = false;
+      const resp = new Response(xhr.responseText || '{}', { status: xhr.status || 599 });
+      try { showResult(await handle(resp)); pick(null); $('file').value = ''; $('pass').value = ''; }
+      catch (e) { showErr(xhr.status ? e.message : 'Network error'); }
+    };
+    xhr.send(fd);
+  });
+
+  // ---------- boot ----------
+  async function boot() {
+    try { cfg = { ...cfg, ...(await (await fetch('/api/config')).json()) }; } catch {}
+    const sel = $('ttl'); sel.textContent = '';
+    for (const t of cfg.linkTtls) { const o = new Option(dur(t), t); o.selected = t === cfg.linkTtlDefault; sel.add(o); }
+    pick(null);
+    $('keyBtn').hidden = !cfg.needKey;
+    if (cfg.needKey && !store.get('hop_key')) askKey();
+
+    // result handed over from the share target (/share redirects to /#r=… or /#e=…)
+    const h = new URLSearchParams(location.hash.slice(1));
+    if (h.get('r')) { try { const r = JSON.parse(h.get('r')); tab(r.kind); showResult(r); } catch {} }
+    if (h.get('e')) { showErr(h.get('e')); if (cfg.needKey && h.get('e').includes('key')) askKey(); }
+    if (location.hash) history.replaceState(null, '', '/');
+  }
+  boot();
+
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+})();

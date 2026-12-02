@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0f766e">
+<title>hop</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon.svg">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<main class="app">
+  <header><span class="brand">hop</span><button id="keyBtn" class="ghost" hidden>Key</button></header>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-tab="link">Link</button>
+    <button role="tab" aria-selected="false" data-tab="file">File</button>
+  </nav>
+
+  <form id="linkForm" class="panel" data-panel="link">
+    <input id="url" type="url" inputmode="url" placeholder="Paste a link" required autocomplete="off">
+    <label class="row">Keep for <select id="ttl"></select></label>
+    <button class="btn" type="submit">Shorten</button>
+  </form>
+
+  <form id="fileForm" class="panel" data-panel="file" hidden>
+    <label id="drop" class="drop">
+      <input id="file" type="file" hidden>
+      <span id="dropText">Drop a file here or tap to choose</span>
+      <small id="dropHint"></small>
+    </label>
+    <input id="pass" type="password" placeholder="Password (optional)" autocomplete="new-password">
+    <progress id="prog" max="1" value="0" hidden></progress>
+    <button class="btn" type="submit">Send</button>
+  </form>
+
+  <p id="err" class="err" role="alert" hidden></p>
+
+  <section id="result" class="result" hidden aria-live="polite">
+    <div id="qr" class="qr"></div>
+    <a id="short" class="short" target="_blank" rel="noopener"></a>
+    <p id="exp" class="meta"></p>
+    <div class="actions">
+      <button id="copy" class="btn">Copy</button>
+      <button id="share" class="btn ghost" hidden>Share</button>
+    </div>
+  </section>
+
+  <dialog id="keyDlg">
+    <form method="dialog" id="keyForm">
+      <h2>Upload key</h2>
+      <p class="meta">This server needs a key to create links and files. It is saved on this device.</p>
+      <input id="keyIn" type="password" required autocomplete="off">
+      <p id="keyErr" class="err" hidden>That key was not accepted.</p>
+      <div class="actions"><button class="btn" value="ok">Save</button></div>
+    </form>
+  </dialog>
+</main>
+<script src="/qrcode.min.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>
