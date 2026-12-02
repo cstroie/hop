@@ -43,26 +43,31 @@
   function showResult(r) {
     showErr('');
     const box = $('result');
+    $('code').textContent = r.code;
     $('short').textContent = r.url.replace(/^https?:\/\//, '');
     $('short').href = r.url;
-    $('exp').textContent = `${r.kind === 'file' ? 'File' : 'Link'} expires ${new Date(r.expires * 1000).toLocaleString()}`;
+    const when = new Date(r.expires * 1000).toLocaleString(undefined,
+      { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    $('exp').textContent = `Void after ${when}`;
+    $('exp').dataset.kind = r.kind;
     $('qr').textContent = '';
     if (window.QRCode) new QRCode($('qr'), { text: r.url, width: 400, height: 400, correctLevel: QRCode.CorrectLevel.M });
     $('share').hidden = !navigator.share;
     $('share').onclick = () => navigator.share({ url: r.url }).catch(() => {});
     $('copy').onclick = async () => {
       try { await navigator.clipboard.writeText(r.url); $('copy').textContent = 'Copied'; }
-      catch { $('copy').textContent = 'Copy failed'; }
-      setTimeout(() => { $('copy').textContent = 'Copy'; }, 1500);
+      catch { $('copy').textContent = 'Copy blocked, long-press the link'; }
+      setTimeout(() => { $('copy').textContent = 'Copy link'; }, 1800);
     };
-    box.hidden = false;
+    box.hidden = false; $('actions').hidden = false;
+    box.style.animation = 'none'; void box.offsetWidth; box.style.animation = '';
     box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 
   async function handle(resp) {
     let data = {};
     try { data = await resp.json(); } catch {}
-    if (resp.status === 403 && cfg.needKey) { askKey(); throw new Error('A key is needed'); }
+    if (resp.status === 403 && cfg.needKey) { askKey(); throw new Error('This server needs the upload key. Enter it, then try again.'); }
     if (!resp.ok) throw new Error(data.error || `Error ${resp.status}`);
     return data;
   }
@@ -91,10 +96,10 @@
   }
   function pick(f) {
     picked = f || null;
-    $('dropText').textContent = f ? f.name : 'Drop a file here or tap to choose';
-    if (!f) { $('dropHint').textContent = cfg.fileMax ? `Up to ${size(cfg.fileMax)}` : ''; return; }
-    if (cfg.fileMax && f.size > cfg.fileMax) { $('dropHint').textContent = `${size(f.size)}: too large (max ${size(cfg.fileMax)})`; return; }
-    $('dropHint').textContent = `${size(f.size)} · kept for ${dur(ttlFor(f.size))}`;
+    $('dropText').textContent = f ? f.name : 'Drop a file here, or choose one';
+    if (!f) { $('dropHint').textContent = cfg.fileMax ? `Up to ${size(cfg.fileMax)}. Smaller files are kept longer.` : ''; return; }
+    if (cfg.fileMax && f.size > cfg.fileMax) { $('dropHint').textContent = `${size(f.size)} is over the ${size(cfg.fileMax)} limit. Choose a smaller file.`; return; }
+    $('dropHint').textContent = `${size(f.size)}, kept for ${dur(ttlFor(f.size))}`;
   }
   $('file').addEventListener('change', () => pick($('file').files[0]));
   const drop = $('drop');
@@ -107,8 +112,8 @@
 
   $('fileForm').addEventListener('submit', (ev) => {
     ev.preventDefault();
-    if (!picked) { showErr('Choose a file first'); return; }
-    if (cfg.fileMax && picked.size > cfg.fileMax) { showErr('File too large'); return; }
+    if (!picked) { showErr('Choose a file to upload first.'); return; }
+    if (cfg.fileMax && picked.size > cfg.fileMax) { showErr('That file is over the size limit.'); return; }
     const btn = ev.submitter; btn.disabled = true; showErr('');
     const fd = new FormData();
     fd.append('file', picked, picked.name);
@@ -122,7 +127,7 @@
       prog.hidden = true; btn.disabled = false;
       const resp = new Response(xhr.responseText || '{}', { status: xhr.status || 599 });
       try { showResult(await handle(resp)); pick(null); $('file').value = ''; $('pass').value = ''; }
-      catch (e) { showErr(xhr.status ? e.message : 'Network error'); }
+      catch (e) { showErr(xhr.status ? e.message : 'The upload did not reach the server. Check the connection and try again.'); }
     };
     xhr.send(fd);
   });

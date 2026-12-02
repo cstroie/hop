@@ -4,58 +4,79 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#0f766e">
+<meta name="theme-color" content="#dce3ea" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#151a24" media="(prefers-color-scheme: dark)">
 <title>hop</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icons/icon.svg">
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
+<link rel="preload" href="./fonts/big-shoulders.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="./app.css">
 </head>
 <body>
 <main class="app">
-  <header><span class="brand">hop</span><button id="keyBtn" class="ghost" hidden>Key</button></header>
+  <header class="top">
+    <h1 class="mark">hop</h1>
+    <button id="keyBtn" class="quiet" hidden>Upload key</button>
+  </header>
+  <p class="lede">Hand over a link or a file. Get back a short code to type or scan on another device.</p>
 
-  <nav class="tabs" role="tablist">
+  <nav class="switch" role="tablist" aria-label="What to send">
     <button role="tab" aria-selected="true" data-tab="link">Link</button>
     <button role="tab" aria-selected="false" data-tab="file">File</button>
   </nav>
 
-  <form id="linkForm" class="panel" data-panel="link">
-    <input id="url" type="url" inputmode="url" placeholder="Paste a link" required autocomplete="off">
-    <label class="row">Keep for <select id="ttl"></select></label>
-    <button class="btn" type="submit">Shorten</button>
+  <form id="linkForm" class="desk" data-panel="link">
+    <label class="field">
+      <span>Link</span>
+      <input id="url" type="url" inputmode="url" placeholder="https://" required autocomplete="off">
+    </label>
+    <label class="field inline">
+      <span>Keep it for</span>
+      <select id="ttl"></select>
+    </label>
+    <button class="press" type="submit">Shorten link</button>
   </form>
 
-  <form id="fileForm" class="panel" data-panel="file" hidden>
+  <form id="fileForm" class="desk" data-panel="file" hidden>
     <label id="drop" class="drop">
-      <input id="file" type="file" hidden>
-      <span id="dropText">Drop a file here or tap to choose</span>
-      <small id="dropHint"></small>
+      <input id="file" type="file" class="visually-hidden">
+      <strong id="dropText">Drop a file here, or choose one</strong>
+      <span id="dropHint"></span>
     </label>
-    <input id="pass" type="password" placeholder="Password (optional)" autocomplete="new-password">
+    <label class="field">
+      <span>Password <em>(optional)</em></span>
+      <input id="pass" type="password" autocomplete="new-password">
+    </label>
     <progress id="prog" max="1" value="0" hidden></progress>
-    <button class="btn" type="submit">Send</button>
+    <button class="press" type="submit">Upload file</button>
   </form>
 
   <p id="err" class="err" role="alert" hidden></p>
 
-  <section id="result" class="result" hidden aria-live="polite">
-    <div id="qr" class="qr"></div>
-    <a id="short" class="short" target="_blank" rel="noopener"></a>
-    <p id="exp" class="meta"></p>
-    <div class="actions">
-      <button id="copy" class="btn">Copy</button>
-      <button id="share" class="btn ghost" hidden>Share</button>
+  <section id="result" class="ticket" hidden aria-live="polite">
+    <div class="ticket-qr"><div id="qr"></div></div>
+    <div class="ticket-stub">
+      <p id="code" class="code"></p>
+      <a id="short" class="short" target="_blank" rel="noopener"></a>
+      <p id="exp" class="void"></p>
     </div>
   </section>
+  <div id="actions" class="actions" hidden>
+    <button id="copy" class="press">Copy link</button>
+    <button id="share" class="press ghost" hidden>Share</button>
+  </div>
 
   <dialog id="keyDlg">
-    <form method="dialog" id="keyForm">
+    <form method="dialog" id="keyForm" class="desk">
       <h2>Upload key</h2>
-      <p class="meta">This server needs a key to create links and files. It is saved on this device.</p>
-      <input id="keyIn" type="password" required autocomplete="off">
-      <p id="keyErr" class="err" hidden>That key was not accepted.</p>
-      <div class="actions"><button class="btn" value="ok">Save</button></div>
+      <p>This server asks for a key before it takes links or files. It stays on this device.</p>
+      <label class="field">
+        <span>Key</span>
+        <input id="keyIn" type="password" required autocomplete="off">
+      </label>
+      <p id="keyErr" class="err" hidden>The server did not accept that key. Check it and try again.</p>
+      <button class="press" value="ok">Save key</button>
     </form>
   </dialog>
 </main>

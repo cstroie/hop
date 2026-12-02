@@ -54,7 +54,7 @@ function page(string $title, string $body, int $status = 200): never
         . '<meta name="viewport" content="width=device-width,initial-scale=1">'
         . '<meta name="robots" content="noindex"><title>' . h($title) . ' · hop</title>'
         . '<link rel="stylesheet" href="' . $P . '/app.css"><link rel="icon" href="' . $P . '/icons/icon.svg"></head>'
-        . '<body><main class="page"><a class="brand" href="' . $P . '/">hop</a>' . $body . '</main></body></html>';
+        . '<body><main class="page"><p class="mark"><a href="' . $P . '/">hop</a></p>' . $body . '</main></body></html>';
     exit;
 }
 
@@ -159,12 +159,12 @@ try {
 
     // ---------- short codes ----------
     if (preg_match('~^/([^/]+)(/dl)?/?$~', $path, $m)) {
-        if ($hop->blocked()) page('Slow down', '<h1>Too many attempts</h1><p>Try again later.</p>', 429);
+        if ($hop->blocked()) page('Slow down', '<p class="gone">Too many tries</p><p>This device looked up too many unknown codes. Wait an hour, then try again.</p>', 429);
         $code = Hop::normCode($m[1]);
         $it = $code ? $hop->get($code) : null;
         if (!$it) {
             $hop->miss();
-            page('Not found', '<h1>Nothing here</h1><p>This code is unknown or has expired.</p>', 404);
+            page('Not found', '<p class="gone">Nothing here</p><p>This code has expired, or it never existed. Check the code, or ask for a new one.</p>', 404);
         }
         if ($it['kind'] === 'link') {
             header('Cache-Control: no-store');
@@ -185,26 +185,27 @@ try {
         }
         $left = $it['expires'] - time();
         $leftTxt = $left > 86400 ? round($left / 86400) . ' days' : ($left > 3600 ? round($left / 3600) . ' h' : max(1, intdiv($left, 60)) . ' min');
-        $body = '<h1 class="fname">' . h($it['name']) . '</h1>'
-            . '<p class="meta">' . h(human((int)$it['size'])) . ' · expires in ' . h($leftTxt) . '</p>';
+        $body = '<section class="ticket"><div class="ticket-top"><h1 class="fname">' . h($it['name']) . '</h1></div>'
+            . '<div class="ticket-stub"><p class="facts">' . h(human((int)$it['size'])) . '</p>'
+            . '<p class="void">Void in ' . h($leftTxt) . '</p></div></section>';
         if ($it['pass']) {
-            $body .= (!empty($bad) ? '<p class="err">Wrong password</p>' : '')
+            $body .= (!empty($bad) ? '<p class="err">That password is wrong. Try again.</p>' : '')
                 . '<form method="post" action="' . $P . '/' . h($code) . '/dl" class="dl">'
-                . '<input type="password" name="pass" placeholder="Password" required autofocus>'
-                . '<button class="btn">Download</button></form>';
+                . '<label class="field"><span>Password</span><input type="password" name="pass" required autofocus></label>'
+                . '<button class="press">Download file</button></form>';
         } else {
-            $body .= '<a class="btn" href="' . $P . '/' . h($code) . '/dl">Download</a>';
+            $body .= '<a class="press" href="' . $P . '/' . h($code) . '/dl">Download file</a>';
         }
         page($it['name'], $body, !empty($bad) ? 403 : 200);
     }
 
-    page('Not found', '<h1>Nothing here</h1>', 404);
+    page('Not found', '<p class="gone">Nothing here</p>', 404);
 } catch (UserError $e) {
     $code = $e->getCode() ?: 400;
     if (str_starts_with($path, '/api/')) json(['error' => $e->getMessage()], $code);
-    page('Error', '<h1>' . h($e->getMessage()) . '</h1>', $code);
+    page('Error', '<p class="gone">' . h($e->getMessage()) . '</p>', $code);
 } catch (Throwable $e) {
     error_log('hop: ' . $e);
     if (str_starts_with($path, '/api/')) json(['error' => 'Server error'], 500);
-    page('Error', '<h1>Server error</h1>', 500);
+    page('Error', '<p class="gone">Server error</p><p>Something broke on the server. Try again in a minute.</p>', 500);
 }
