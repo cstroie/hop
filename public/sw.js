@@ -1,5 +1,5 @@
 // hop service worker: caches the app shell only. Short codes and the API always go to the network.
-const CACHE = 'hop-v3';
+const CACHE = 'hop-v4';
 // paths relative to the worker, so the app works under any prefix
 const SHELL = ['./', 'app.css', 'app.js', 'qrcode.min.js', 'manifest.webmanifest', 'icons/icon.svg',
   'fonts/big-shoulders.woff2', 'fonts/atkinson-400.woff2', 'fonts/atkinson-700.woff2']
