@@ -59,34 +59,23 @@ curl -H 'X-Hop-Key: …' -H 'Content-Type: application/json' \
 curl -H 'X-Hop-Key: …' -F file=@report.pdf https://example.org/hop/api/file
 ```
 
-## Install (lighttpd + php-fpm)
+## Install
 
-hop runs under a path prefix, `/hop/` by default (`base_path` in `config.php`;
-set it to `''` to serve from the site root). Short URLs look like `https://example.org/hop/k3m9`.
+See [INSTALL.md](INSTALL.md). In short: clone into `/var/www/hop`, make `data/`
+writable by the web server, set an upload key in `config.local.php`, enable
+`lighttpd.conf`, add `hop.cron`, and serve it over HTTPS so the app can be
+installed. Short URLs look like `https://example.org/hop/k3m9`.
 
-```sh
-git clone https://github.com/cstroie/hop /var/www/hop
-cd /var/www/hop
-sudo install -d -o www-data -g www-data -m 770 data
-cat > config.local.php <<'PHP'
-<?php return [
-    'upload_key' => 'a-long-random-secret',
-    // add your reverse proxy here so the client IP comes from X-Forwarded-For
-    'trusted_proxies' => ['127.0.0.1', '::1'],
-];
-PHP
-sudo cp lighttpd.conf /etc/lighttpd/conf-enabled/60-hop.conf   
-sudo cp hop.cron /etc/cron.d/hop
-sudo systemctl reload lighttpd
-```
+## Layout
 
-`public/.user.ini` raises the PHP upload limits for this site only. Every other
-setting (code lengths, expiry times, limits, quota) is in `config.php`. Override
-it in `config.local.php`, which is not tracked by git.
-
-For other servers: send every path that is not a real file to
-`public/index.php`, keep `data/` out of the web root, and set `sendfile` to
-`false` if the server has no X-Sendfile support.
+| Path | What it is |
+| --- | --- |
+| `public/` | web root: `index.php` (all routes), the app page, styles, script, fonts, icons |
+| `public/sw.src.js` | service worker template; `index.php` serves it as `sw.js` with a version |
+| `src/Hop.php` | storage, codes, limits and cleanup |
+| `config.php` | defaults; override in `config.local.php` |
+| `bin/cleanup.php` | expiry job, run from `hop.cron` |
+| `data/` | SQLite database and uploaded files (created on first use) |
 
 ## License
 
