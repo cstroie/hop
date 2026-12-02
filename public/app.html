@@ -21,6 +21,12 @@
   </header>
   <p class="lede">Hand over a link or a file. Get back a short code to type or scan on another device.</p>
 
+  <div id="install" class="notice" hidden>
+    <p id="installText">Install hop to share links and files to it from any app.</p>
+    <button id="installBtn" class="press small" hidden>Install hop</button>
+    <button id="installClose" class="quiet">Not now</button>
+  </div>
+
   <nav class="switch" role="tablist" aria-label="What to send">
     <button role="tab" aria-selected="true" data-tab="link">Link</button>
     <button role="tab" aria-selected="false" data-tab="file">File</button>
@@ -65,6 +71,11 @@
   <div id="actions" class="actions" hidden>
     <button id="copy" class="press">Copy link</button>
     <button id="share" class="press ghost" hidden>Share</button>
+  </div>
+
+  <div id="update" class="notice update" role="status" hidden>
+    <p>A new version of hop is ready.</p>
+    <button id="updateBtn" class="press small">Reload</button>
   </div>
 
   <dialog id="keyDlg">

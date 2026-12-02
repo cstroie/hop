@@ -149,5 +149,71 @@
   }
   boot();
 
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  // ---------- install ----------
+  const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent)
+    || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const dismissed = () => +(store.get('hop_install_hidden') || 0) > Date.now();
+  let deferred = null;
+
+  function offer(text, withButton) {
+    if (standalone() || dismissed()) return;
+    $('installText').textContent = text;
+    $('installBtn').hidden = !withButton;
+    $('install').hidden = false;
+  }
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();               // keep Chrome's mini-bar away; show our own offer instead
+    deferred = e;
+    offer('Install hop to share links and files to it from any app.', true);
+  });
+  $('installBtn').addEventListener('click', async () => {
+    if (!deferred) return;
+    deferred.prompt();
+    await deferred.userChoice.catch(() => null);
+    deferred = null;
+    $('install').hidden = true;
+  });
+  $('installClose').addEventListener('click', () => {
+    $('install').hidden = true;
+    store.set('hop_install_hidden', String(Date.now() + 30 * 86400e3));   // ask again in a month
+  });
+  window.addEventListener('appinstalled', () => {
+    deferred = null;
+    $('installText').textContent = 'hop is installed. Share a link or a file to hop from any app.';
+    $('installBtn').hidden = true;
+    $('installClose').textContent = 'OK';
+    $('install').hidden = false;
+  });
+  // iOS has no install prompt (and no share target), but hop still works from the home screen
+  if (ios && !standalone()) offer('To keep hop on your home screen, tap Share, then Add to Home Screen.', false);
+
+  // ---------- updates ----------
+  if ('serviceWorker' in navigator) {
+    const ready = (w) => {
+      $('update').hidden = false;
+      $('updateBtn').onclick = () => { $('updateBtn').disabled = true; w.postMessage('skipWaiting'); };
+    };
+    let reloading = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (reloading) return;
+      reloading = true;
+      location.reload();
+    });
+    navigator.serviceWorker.register('sw.js').then((reg) => {
+      if (reg.waiting && navigator.serviceWorker.controller) ready(reg.waiting);
+      reg.addEventListener('updatefound', () => {
+        const w = reg.installing;
+        if (!w) return;
+        w.addEventListener('statechange', () => {
+          // installed while a page is already controlled = an update, not the first install
+          if (w.state === 'installed' && navigator.serviceWorker.controller) ready(w);
+        });
+      });
+      // look for a new version when the app comes back to the front, and every hour while open
+      const check = () => reg.update().catch(() => {});
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+      setInterval(check, 3600e3);
+    }).catch(() => {});
+  }
 })();

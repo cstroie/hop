@@ -148,6 +148,17 @@ try {
         json(['ok' => true]);
     }
 
+    // ---------- service worker, versioned by the shell files ----------
+    if ($path === '/sw.js') {
+        $files = ['app.html', 'app.css', 'app.js', 'qrcode.min.js', 'manifest.webmanifest', 'sw.src.js', 'icons/icon.svg'];
+        $sig = '';
+        foreach ($files as $f) $sig .= $f . @filemtime(__DIR__ . '/' . $f) . @filesize(__DIR__ . '/' . $f);
+        header('Content-Type: text/javascript; charset=utf-8');
+        header('Cache-Control: no-cache');
+        echo str_replace('__VERSION__', substr(hash('sha256', $sig), 0, 12), file_get_contents(__DIR__ . '/sw.src.js'));
+        exit;
+    }
+
     // ---------- app shell ----------
     if ($path === '/' || $path === '/index.html') {
         header('Content-Type: text/html; charset=utf-8');

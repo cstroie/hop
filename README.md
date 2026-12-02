@@ -20,6 +20,9 @@ build step, no dependencies besides `pdo_sqlite` and `fileinfo`.
 - **QR code** for every result, with Copy and Share buttons.
 - **Android share target.** Install the PWA and hop appears in the share menu,
   for both links and files.
+- **Install offer and updates.** Where the browser allows it, the app offers to
+  install itself (needed for the share menu). A new version is fetched in the
+  background, and the app shows a Reload bar when it is ready.
 - Codes use an alphabet without look-alike characters (`0/o`, `1/l/i`) and
   ignore case.
 

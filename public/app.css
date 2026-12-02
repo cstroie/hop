@@ -119,6 +119,15 @@ progress { width: 100%; height: 8px; accent-color: var(--ticket); }
   to { clip-path: inset(0 0 -10px 0); transform: none; } }
 @media (prefers-reduced-motion: reduce) { .ticket { animation: none; } }
 
+/* ---------- notices: install offer, update ready ---------- */
+.notice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: -8px 0 24px;
+  padding: 12px 14px; border-left: 6px solid var(--ticket); background: var(--field); border-radius: 0 3px 3px 0; }
+.notice p { margin: 0; flex: 1 1 14rem; }
+.press.small { padding: 8px 14px; font-size: .95rem; }
+.notice.update { position: fixed; left: 16px; right: 16px; bottom: 16px; margin: 0 auto; max-width: 28rem;
+  border: 2px solid var(--ink); border-left-width: 6px; border-left-color: var(--ticket);
+  box-shadow: 0 4px 0 rgb(21 26 36 / .3); z-index: 10; }
+
 /* ---------- key dialog ---------- */
 dialog { border: 2px solid var(--ink); border-radius: 4px; background: var(--ground); color: var(--ink);
   width: min(26rem, calc(100% - 32px)); padding: 20px; }
