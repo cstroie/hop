@@ -1,0 +1,2 @@
+# hop: remove expired links and files. Install: sudo cp hop.cron /etc/cron.d/hop
+*/10 * * * * www-data php /var/www/hop/bin/cleanup.php
