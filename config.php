@@ -2,6 +2,7 @@
 // hop configuration. Copy to config.local.php to override without touching git.
 $cfg = [
     'base_url'      => '',          // e.g. https://hop.example.org (no trailing slash); '' = derive from request
+    'base_path'     => '/hop',      // URL prefix the app lives under ('' = site root)
     'sendfile'      => true,        // lighttpd X-Sendfile; false = PHP streams the file
     'upload_key'    => '',          // shared secret for creating; '' = open (limits still apply)
     'trusted_proxies' => ['127.0.0.1', '::1'],

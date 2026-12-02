@@ -7,12 +7,19 @@ $hop = new Hop($cfg);
 
 $method = $_SERVER['REQUEST_METHOD'];
 $path = rawurldecode(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/');
+$P = rtrim((string)$cfg['base_path'], '/');          // e.g. '/hop'
+if ($P !== '') {
+    if ($path === $P) { header('Location: ' . $P . '/', true, 301); exit; }
+    if (str_starts_with($path, $P . '/')) $path = substr($path, strlen($P));
+}
 
 function base(array $cfg): string
 {
-    if ($cfg['base_url'] !== '') return rtrim($cfg['base_url'], '/');
+    $P = rtrim((string)$cfg['base_path'], '/');
+    if ($cfg['base_url'] !== '') return rtrim($cfg['base_url'], '/') . $P;
     $https = ($_SERVER['HTTPS'] ?? '') === 'on' || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
-    return ($https ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost');
+    $host = $_SERVER['HTTP_X_FORWARDED_HOST'] ?? $_SERVER['HTTP_HOST'] ?? 'localhost';
+    return ($https ? 'https' : 'http') . '://' . explode(',', $host)[0] . $P;
 }
 
 function h(?string $s): string { return htmlspecialchars((string)$s, ENT_QUOTES | ENT_HTML5, 'UTF-8'); }
@@ -37,6 +44,7 @@ function human(int $b): string
 
 function page(string $title, string $body, int $status = 200): never
 {
+    global $P;
     http_response_code($status);
     header('Content-Type: text/html; charset=utf-8');
     header('Cache-Control: no-store');
@@ -45,8 +53,8 @@ function page(string $title, string $body, int $status = 200): never
     echo '<!doctype html><html lang="en"><head><meta charset="utf-8">'
         . '<meta name="viewport" content="width=device-width,initial-scale=1">'
         . '<meta name="robots" content="noindex"><title>' . h($title) . ' · hop</title>'
-        . '<link rel="stylesheet" href="/app.css"><link rel="icon" href="/icons/icon.svg"></head>'
-        . '<body><main class="page"><a class="brand" href="/">hop</a>' . $body . '</main></body></html>';
+        . '<link rel="stylesheet" href="' . $P . '/app.css"><link rel="icon" href="' . $P . '/icons/icon.svg"></head>'
+        . '<body><main class="page"><a class="brand" href="' . $P . '/">hop</a>' . $body . '</main></body></html>';
     exit;
 }
 
@@ -118,7 +126,7 @@ try {
         } catch (UserError $e) {
             $q = 'e=' . rawurlencode($e->getMessage());
         }
-        header('Location: /#' . $q, true, 303);
+        header('Location: ' . $P . '/#' . $q, true, 303);
         exit;
     }
     if ($method === 'GET' && $path === '/api/config') {
@@ -134,7 +142,7 @@ try {
         if (!$hop->keyOk()) { $hop->miss(); json(['ok' => false], 403); }
         $key = (string)($_SERVER['HTTP_X_HOP_KEY'] ?? '');
         if ($key !== '') {   // the Android share target can't send headers, so it rides on this cookie
-            setcookie('hop_key', $key, ['expires' => time() + 365 * 86400, 'path' => '/',
+            setcookie('hop_key', $key, ['expires' => time() + 365 * 86400, 'path' => $P . '/',
                 'secure' => base($cfg)[4] === 's', 'httponly' => true, 'samesite' => 'Lax']);
         }
         json(['ok' => true]);
@@ -181,11 +189,11 @@ try {
             . '<p class="meta">' . h(human((int)$it['size'])) . ' · expires in ' . h($leftTxt) . '</p>';
         if ($it['pass']) {
             $body .= (!empty($bad) ? '<p class="err">Wrong password</p>' : '')
-                . '<form method="post" action="/' . h($code) . '/dl" class="dl">'
+                . '<form method="post" action="' . $P . '/' . h($code) . '/dl" class="dl">'
                 . '<input type="password" name="pass" placeholder="Password" required autofocus>'
                 . '<button class="btn">Download</button></form>';
         } else {
-            $body .= '<a class="btn" href="/' . h($code) . '/dl">Download</a>';
+            $body .= '<a class="btn" href="' . $P . '/' . h($code) . '/dl">Download</a>';
         }
         page($it['name'], $body, !empty($bad) ? 403 : 200);
     }

@@ -34,7 +34,7 @@
   $('keyForm').addEventListener('submit', async (ev) => {
     ev.preventDefault();
     const k = $('keyIn').value.trim();
-    const r = await fetch('/api/key', { method: 'POST', headers: { 'X-Hop-Key': k } }).catch(() => null);
+    const r = await fetch('api/key', { method: 'POST', headers: { 'X-Hop-Key': k } }).catch(() => null);
     if (r && r.ok) { store.set('hop_key', k); $('keyDlg').close(); showErr(''); }
     else { $('keyErr').hidden = false; }
   });
@@ -72,7 +72,7 @@
     ev.preventDefault();
     const btn = ev.submitter; btn.disabled = true; showErr('');
     try {
-      const r = await fetch('/api/link', {
+      const r = await fetch('api/link', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...headers() },
         body: JSON.stringify({ url: $('url').value.trim(), ttl: +$('ttl').value }),
@@ -114,7 +114,7 @@
     fd.append('file', picked, picked.name);
     if ($('pass').value) fd.append('pass', $('pass').value);
     const xhr = new XMLHttpRequest();
-    xhr.open('POST', '/api/file');
+    xhr.open('POST', 'api/file');
     for (const [k, v] of Object.entries(headers())) xhr.setRequestHeader(k, v);
     const prog = $('prog'); prog.hidden = false; prog.value = 0;
     xhr.upload.onprogress = (e) => { if (e.lengthComputable) prog.value = e.loaded / e.total; };
@@ -129,7 +129,7 @@
 
   // ---------- boot ----------
   async function boot() {
-    try { cfg = { ...cfg, ...(await (await fetch('/api/config')).json()) }; } catch {}
+    try { cfg = { ...cfg, ...(await (await fetch('api/config')).json()) }; } catch {}
     const sel = $('ttl'); sel.textContent = '';
     for (const t of cfg.linkTtls) { const o = new Option(dur(t), t); o.selected = t === cfg.linkTtlDefault; sel.add(o); }
     pick(null);
@@ -140,9 +140,9 @@
     const h = new URLSearchParams(location.hash.slice(1));
     if (h.get('r')) { try { const r = JSON.parse(h.get('r')); tab(r.kind); showResult(r); } catch {} }
     if (h.get('e')) { showErr(h.get('e')); if (cfg.needKey && h.get('e').includes('key')) askKey(); }
-    if (location.hash) history.replaceState(null, '', '/');
+    if (location.hash) history.replaceState(null, '', location.pathname);
   }
   boot();
 
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

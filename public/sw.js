@@ -1,6 +1,8 @@
 // hop service worker: caches the app shell only. Short codes and the API always go to the network.
-const CACHE = 'hop-v1';
-const SHELL = ['/', '/app.css', '/app.js', '/qrcode.min.js', '/manifest.webmanifest', '/icons/icon.svg'];
+const CACHE = 'hop-v2';
+// paths relative to the worker, so the app works under any prefix
+const SHELL = ['./', 'app.css', 'app.js', 'qrcode.min.js', 'manifest.webmanifest', 'icons/icon.svg']
+  .map((p) => new URL(p, self.registration.scope).pathname);
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

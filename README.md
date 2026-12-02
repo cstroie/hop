@@ -52,13 +52,14 @@ Send the key in the `X-Hop-Key` header.
 
 ```sh
 curl -H 'X-Hop-Key: …' -H 'Content-Type: application/json' \
-     -d '{"url":"https://example.com"}' https://hop.example.org/api/link
-curl -H 'X-Hop-Key: …' -F file=@report.pdf https://hop.example.org/api/file
+     -d '{"url":"https://example.com"}' https://example.org/hop/api/link
+curl -H 'X-Hop-Key: …' -F file=@report.pdf https://example.org/hop/api/file
 ```
 
 ## Install (lighttpd + php-fpm)
 
-hop needs its own host name, because the codes live at the site root.
+hop runs under a path prefix, `/hop/` by default (`base_path` in `config.php`;
+set it to `''` to serve from the site root). Short URLs look like `https://example.org/hop/k3m9`.
 
 ```sh
 git clone https://github.com/cstroie/hop /var/www/hop
@@ -66,13 +67,12 @@ cd /var/www/hop
 sudo install -d -o www-data -g www-data -m 770 data
 cat > config.local.php <<'PHP'
 <?php return [
-    'base_url'   => 'https://hop.example.org',
     'upload_key' => 'a-long-random-secret',
     // add your reverse proxy here so the client IP comes from X-Forwarded-For
     'trusted_proxies' => ['127.0.0.1', '::1'],
 ];
 PHP
-sudo cp lighttpd.conf /etc/lighttpd/conf-enabled/60-hop.conf   # edit the host match
+sudo cp lighttpd.conf /etc/lighttpd/conf-enabled/60-hop.conf   
 sudo cp hop.cron /etc/cron.d/hop
 sudo systemctl reload lighttpd
 ```
